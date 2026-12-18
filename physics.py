@@ -16,7 +16,13 @@ def step(height, velocity, thrust):
     acceleration = net_force / MASS
 
     new_velocity = velocity + (acceleration * DELTA_T)
-    new_height = height + (velocity * DELTA_T)
+    new_height = height + (new_velocity * DELTA_T)
+
+    # Ensure the drone does not go below ground level & stops moving downward if it hits the ground
+    if new_height < 0:
+        new_height = 0
+        if new_velocity < 0:
+            new_velocity = 0
 
     return new_height, new_velocity
 
@@ -25,5 +31,17 @@ def step(height, velocity, thrust):
 # Test block
 if __name__ == "__main__":
 
-    print(WEIGHT, MAX_THRUST, step(1.0, 0.0, WEIGHT))
+    height = 10
+    velocity = 0
+
+    for i in range(3000): 
+        height, velocity = step(height, velocity, 0)
+
+        if height == 0:
+            time = (i + 1) * DELTA_T
+            break
+
+    print(height, time)
+
+
     
