@@ -10,7 +10,15 @@ def step(height, velocity, thrust):
     """
     Advance the drone 1 ms: take height (m), velocity (m/s) and thrust (N), return the new height and velocity.
     """
-    return height, velocity
+
+    thrust = max(0, min(MAX_THRUST, thrust))
+    net_force = thrust - WEIGHT
+    acceleration = net_force / MASS
+
+    new_velocity = velocity + (acceleration * DELTA_T)
+    new_height = height + (velocity * DELTA_T)
+
+    return new_height, new_velocity
 
 #=================================================================================================================
 
