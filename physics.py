@@ -31,9 +31,10 @@ def step(height, velocity, thrust):
 # Test block
 if __name__ == "__main__":
 
+    # Test A: after 1s ; dropping to 0m
     height = 10
     velocity = 0
-
+    
     for i in range(3000): 
         height, velocity = step(height, velocity, 0)
 
@@ -41,7 +42,17 @@ if __name__ == "__main__":
             time = (i + 1) * DELTA_T
             break
 
-    print(height, time)
+    print(f"TEST A: {height}, {time}")
+
+    # Test B: hovering
+    height = 1
+    velocity = 0
+
+    for i in range(1000):
+        height, velocity = step(height, velocity, WEIGHT)
+
+
+    print(f"TEST B: {height}, {velocity}")
 
 
     
