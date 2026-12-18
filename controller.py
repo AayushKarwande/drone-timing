@@ -4,8 +4,10 @@ import matplotlib.pyplot as plt
 TARGET = 1.0
 KP = 2.0
 KD = 1.5 
+KI = 1.0
 height = 0.0
 velocity = 0.0
+integral = 0.0
 times = []
 heights = []
 
@@ -19,8 +21,17 @@ def pd_controller(height, velocity, target):
     error = target - height
     return WEIGHT + (KP * error) - (KD * velocity)
 
-for i in range(5000):
-    height, velocity = step(height, velocity, pd_controller(height, velocity, TARGET))
+
+# Builds up over time to remove any leftover gap
+def pid_controller(height, velocity, target, integral):
+    error = target - height
+    integral = integral + error * DELTA_T
+    thrust = 0.9 * WEIGHT + (KP * error) - (KD * velocity) + (KI * integral)
+    return thrust, integral
+
+for i in range(10000):
+    thrust, integral = pid_controller(height, velocity, TARGET, integral)
+    height, velocity = step(height, velocity, thrust)
     times.append((i + 1) * DELTA_T)
     heights.append(height)
 
@@ -28,6 +39,6 @@ for i in range(5000):
 plt.plot(times, heights)
 plt.xlabel("Time (s)")
 plt.ylabel("Height (m)")
-plt.title("Drone height with PD controller")
+plt.title("Drone height with PID controller")
 plt.axhline(TARGET, linestyle="--")
 plt.show() 
