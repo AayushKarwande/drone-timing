@@ -51,8 +51,16 @@ if __name__ == "__main__":
     for i in range(1000):
         height, velocity = step(height, velocity, WEIGHT)
 
-
     print(f"TEST B: {height}, {velocity}")
+
+    # Test C: climbing
+    height = 0
+    velocity = 0
+    
+    for i in range(1000):
+        height, velocity = step(height, velocity, 1.2 * WEIGHT)
+    
+    print(f"TEST C: {height}, {velocity}")
 
 
     
