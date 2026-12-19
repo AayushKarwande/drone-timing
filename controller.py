@@ -44,7 +44,7 @@ def compute_metrics(times, heights):
     return overshoot, settling_time, final_error, crashed
 
 # One full 10 s flight with the given timing, returns times and heights
-def run_flight(period, latency=0, jitter=0, miss_rate=0):
+def run_flight(period, latency=0, jitter=0, miss_rate=0, on_miss="hold"):
     height = 0.0
     velocity = 0.0
     motor_thrust = 0.0
@@ -62,6 +62,8 @@ def run_flight(period, latency=0, jitter=0, miss_rate=0):
                 thrust, integral = pid_controller(height, velocity, TARGET, integral, dt)
                 pending.append([i + latency, thrust])
                 last_update = i
+            elif on_miss == "skip":
+                pending.append([i + latency, 0.0])
             gap = period + random.randint(-jitter, jitter)
             next_update = i + max(gap, 1)
 
