@@ -1,8 +1,12 @@
 from physics import step, WEIGHT, DELTA_T
 import matplotlib.pyplot as plt
+import random
 
-CONTROL_PERIOD = 10
-LATENCY = 500
+CONTROL_PERIOD = 500
+LATENCY = 0
+JITTER = 400
+next_update = 0
+last_update = -CONTROL_PERIOD
 TARGET = 1.0
 KP = 2.0
 KD = 1.5 
@@ -28,9 +32,9 @@ def pd_controller(height, velocity, target):
 
 
 # Builds up over time to remove any leftover gap
-def pid_controller(height, velocity, target, integral):
+def pid_controller(height, velocity, target, integral, dt):
     error = target - height
-    integral = integral + error * DELTA_T * CONTROL_PERIOD
+    integral = integral + error * DELTA_T * dt
     thrust = 0.9 * WEIGHT + (KP * error) - (KD * velocity) + (KI * integral)
     return thrust, integral
 
@@ -62,9 +66,13 @@ def compute_metrics(times, heights):
     return overshoot, settling_time, final_error, crashed
 
 for i in range(10000):
-    if i % CONTROL_PERIOD == 0:
-        thrust, integral = pid_controller(height, velocity, TARGET, integral)
+    if i >= next_update:
+        dt = max(i - last_update, 1)
+        thrust, integral = pid_controller(height, velocity, TARGET, integral, dt)
         pending.append([i + LATENCY, thrust])
+        last_update = i
+        gap = CONTROL_PERIOD + random.randint(-JITTER, JITTER)
+        next_update = i + max(gap, 1)
 
     while pending and pending[0][0] <= i:
         motor_thrust = pending.pop(0)[1]
@@ -74,6 +82,7 @@ for i in range(10000):
     heights.append(height)
 
 overshoot, settling_time, final_error, crashed = compute_metrics(times, heights)
+print(f"Jitter:         ±{JITTER} ms")
 print(f"Latency:        {LATENCY} ms")
 print(f"Control period: {CONTROL_PERIOD} ms")
 print(f"Overshoot:      {overshoot:.1f} %")
@@ -85,6 +94,6 @@ print(f"Crashed:        {crashed}")
 plt.plot(times, heights)
 plt.xlabel("Time (s)")
 plt.ylabel("Height (m)")
-plt.title(f"PID, period {CONTROL_PERIOD} ms, latency {LATENCY} ms")
+plt.title(f"PID, period {CONTROL_PERIOD} ms, latency {LATENCY} ms, jitter ±{JITTER} ms")
 plt.axhline(TARGET, linestyle="--")
 plt.show() 
