@@ -1,7 +1,8 @@
 from physics import step, WEIGHT, DELTA_T
 import matplotlib.pyplot as plt
 
-CONTROL_PERIOD = 650
+CONTROL_PERIOD = 10
+LATENCY = 500
 TARGET = 1.0
 KP = 2.0
 KD = 1.5 
@@ -9,9 +10,11 @@ KI = 1.0
 height = 0.0
 velocity = 0.0
 thrust = 0.0
+motor_thrust = 0.0
 integral = 0.0
 times = []
 heights = []
+pending = []
 
 # Calculates thrust per step to reach target
 def p_controller(height, target):
@@ -61,12 +64,17 @@ def compute_metrics(times, heights):
 for i in range(10000):
     if i % CONTROL_PERIOD == 0:
         thrust, integral = pid_controller(height, velocity, TARGET, integral)
+        pending.append([i + LATENCY, thrust])
 
-    height, velocity = step(height, velocity, thrust)
+    while pending and pending[0][0] <= i:
+        motor_thrust = pending.pop(0)[1]
+
+    height, velocity = step(height, velocity, motor_thrust)
     times.append((i + 1) * DELTA_T)
     heights.append(height)
 
 overshoot, settling_time, final_error, crashed = compute_metrics(times, heights)
+print(f"Latency:        {LATENCY} ms")
 print(f"Control period: {CONTROL_PERIOD} ms")
 print(f"Overshoot:      {overshoot:.1f} %")
 print(f"Settling time:  {settling_time} s")
@@ -77,6 +85,6 @@ print(f"Crashed:        {crashed}")
 plt.plot(times, heights)
 plt.xlabel("Time (s)")
 plt.ylabel("Height (m)")
-plt.title(f"PID controller, updated every {CONTROL_PERIOD} ms")
+plt.title(f"PID, period {CONTROL_PERIOD} ms, latency {LATENCY} ms")
 plt.axhline(TARGET, linestyle="--")
 plt.show() 
