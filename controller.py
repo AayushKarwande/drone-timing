@@ -2,9 +2,10 @@ from physics import step, WEIGHT, DELTA_T
 import matplotlib.pyplot as plt
 import random
 
-CONTROL_PERIOD = 500
+CONTROL_PERIOD = 100
 LATENCY = 0
-JITTER = 400
+JITTER = 0
+MISS_RATE = 0.9
 next_update = 0
 last_update = -CONTROL_PERIOD
 TARGET = 1.0
@@ -67,10 +68,11 @@ def compute_metrics(times, heights):
 
 for i in range(10000):
     if i >= next_update:
-        dt = max(i - last_update, 1)
-        thrust, integral = pid_controller(height, velocity, TARGET, integral, dt)
-        pending.append([i + LATENCY, thrust])
-        last_update = i
+        if random.random() >= MISS_RATE:
+            dt = max(i - last_update, 1)
+            thrust, integral = pid_controller(height, velocity, TARGET, integral, dt)
+            pending.append([i + LATENCY, thrust])
+            last_update = i
         gap = CONTROL_PERIOD + random.randint(-JITTER, JITTER)
         next_update = i + max(gap, 1)
 
@@ -82,6 +84,7 @@ for i in range(10000):
     heights.append(height)
 
 overshoot, settling_time, final_error, crashed = compute_metrics(times, heights)
+print(f"Miss rate:      {MISS_RATE * 100:.0f} %")
 print(f"Jitter:         ±{JITTER} ms")
 print(f"Latency:        {LATENCY} ms")
 print(f"Control period: {CONTROL_PERIOD} ms")
@@ -94,6 +97,6 @@ print(f"Crashed:        {crashed}")
 plt.plot(times, heights)
 plt.xlabel("Time (s)")
 plt.ylabel("Height (m)")
-plt.title(f"PID, period {CONTROL_PERIOD} ms, latency {LATENCY} ms, jitter ±{JITTER} ms")
+plt.title(f"PID, period {CONTROL_PERIOD} ms, miss rate {MISS_RATE * 100:.0f}%")
 plt.axhline(TARGET, linestyle="--")
 plt.show() 
