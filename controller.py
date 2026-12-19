@@ -1,7 +1,7 @@
 from physics import step, WEIGHT, DELTA_T
 import matplotlib.pyplot as plt
 
-CONTROL_PERIOD = 10
+CONTROL_PERIOD = 650
 TARGET = 1.0
 KP = 2.0
 KD = 1.5 
@@ -31,6 +31,33 @@ def pid_controller(height, velocity, target, integral):
     thrust = 0.9 * WEIGHT + (KP * error) - (KD * velocity) + (KI * integral)
     return thrust, integral
 
+# Turns a flight into 4 numbers: overshoot, settling time, final error, crash
+def compute_metrics(times, heights):
+    # 1. Overshoot: how far past the target it went, as a %
+    overshoot = (max(heights) - TARGET) / TARGET * 100
+
+    # 2. Settling time: last moment it was more than 2% away from the target
+    settling_time = 0.0
+    for t, h in zip(times, heights):
+        if abs(h - TARGET) > 0.02 * TARGET:
+            settling_time = t
+    if settling_time == times[-1]:
+        settling_time = None   # still outside the band at the end, so it never settled
+
+    # 3. Steady-state error: how far off it is at the very end
+    final_error = abs(heights[-1] - TARGET)
+
+    # 4. Crash: it took off (went above 0.1 m) and later hit the ground
+    crashed = False
+    took_off = False
+    for h in heights:
+        if h > 0.1:
+            took_off = True
+        if took_off and h <= 0.0:
+            crashed = True
+
+    return overshoot, settling_time, final_error, crashed
+
 for i in range(10000):
     if i % CONTROL_PERIOD == 0:
         thrust, integral = pid_controller(height, velocity, TARGET, integral)
@@ -38,6 +65,13 @@ for i in range(10000):
     height, velocity = step(height, velocity, thrust)
     times.append((i + 1) * DELTA_T)
     heights.append(height)
+
+overshoot, settling_time, final_error, crashed = compute_metrics(times, heights)
+print(f"Control period: {CONTROL_PERIOD} ms")
+print(f"Overshoot:      {overshoot:.1f} %")
+print(f"Settling time:  {settling_time} s")
+print(f"Final error:    {final_error:.4f} m")
+print(f"Crashed:        {crashed}")
 
 # Create the graph
 plt.plot(times, heights)
