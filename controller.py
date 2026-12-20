@@ -64,6 +64,8 @@ def run_flight(period, latency=0, jitter=0, miss_rate=0, on_miss="hold"):
                 last_update = i
             elif on_miss == "skip":
                 pending.append([i + latency, 0.0])
+            elif on_miss == "fallback":
+                pending.append([i + latency, p_controller(height, TARGET)])
             gap = period + random.randint(-jitter, jitter)
             next_update = i + max(gap, 1)
 
