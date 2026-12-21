@@ -20,10 +20,6 @@ The simulation has three parts. `physics.py` models a 0.5 kg drone moving straig
 
 As a baseline, the PID controller at a 10 ms period with no delay has 16.6% overshoot, settles in 4.649 s, and ends with a final error of 0.0001 m.
 
-### Author
-
-This is a research project for Prof. Mok, written by Aayush Karwande.
-
 ## Results
 
 A flight counts as a failure if the drone crashes or never settles within 2% of the target height.
